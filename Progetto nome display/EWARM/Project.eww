@@ -1,0 +1,129 @@
+#include "main.h"
+
+/* Private function prototypes */
+void SystemClock_Config(void);
+static void MX_GPIO_Init(void);
+
+/* LCD Functions */
+void LCD_STROBE(void);
+void LCD_SEND4(uint8_t data);
+void LCD_CMD(uint8_t cmd);
+void LCD_DATA(uint8_t data);
+void LCD_INIT(void);
+void LCD_CLEAR(void);
+void LCD_GOTO(uint8_t pos);
+void LCD_PUTS(char *str);
+
+int main(void)
+{
+  HAL_Init();
+  SystemClock_Config();
+  MX_GPIO_Init();
+
+  LCD_INIT();
+  LCD_CLEAR();
+
+  LCD_GOTO(0x00);
+  LCD_PUTS("Dennis");
+
+  while (1)
+  {
+  }
+}
+
+/* ---------------- LCD SECTION ---------------- */
+
+void LCD_STROBE(void)
+{
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_10, GPIO_PIN_SET);
+  HAL_Delay(1);
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_10, GPIO_PIN_RESET);
+  HAL_Delay(1);
+}
+
+void LCD_SEND4(uint8_t data)
+{
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, (data & 0x01));
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4,  (data & 0x02));
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5,  (data & 0x04));
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_15, (data & 0x08));
+
+  LCD_STROBE();
+}
+
+void LCD_CMD(uint8_t cmd)
+{
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, GPIO_PIN_RESET);
+  LCD_SEND4(cmd >> 4);
+  LCD_SEND4(cmd & 0x0F);
+}
+
+void LCD_DATA(uint8_t data)
+{
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, GPIO_PIN_SET);
+  LCD_SEND4(data >> 4);
+  LCD_SEND4(data & 0x0F);
+}
+
+void LCD_CLEAR(void)
+{
+  LCD_CMD(0x01);
+  HAL_Delay(2);
+}
+
+void LCD_GOTO(uint8_t pos)
+{
+  LCD_CMD(0x80 | pos);
+}
+
+void LCD_PUTS(char *str)
+{
+  while(*str)
+  {
+    LCD_DATA(*str++);
+  }
+}
+
+void LCD_INIT(void)
+{
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_RESET);
+  HAL_Delay(50);
+
+  LCD_SEND4(0x03);
+  HAL_Delay(5);
+  LCD_SEND4(0x03);
+  HAL_Delay(1);
+  LCD_SEND4(0x03);
+  LCD_SEND4(0x02);
+
+  LCD_CMD(0x28);
+  LCD_CMD(0x0C);
+  LCD_CMD(0x06);
+  LCD_CLEAR();
+}
+
+/* ---------------- GPIO CONFIG ---------------- */
+
+static void MX_GPIO_Init(void)
+{
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+
+  GPIO_InitStruct.Pin = GPIO_PIN_10 | GPIO_PIN_15;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  GPIO_InitStruct.Pin = GPIO_PIN_4 | GPIO_PIN_5 | GPIO_PIN_6 | GPIO_PIN_7 | GPIO_PIN_10;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+}
+
+/* ---------------- CLOCK ---------------- */
+
+void SystemClock_Config(void)
+{
+}
